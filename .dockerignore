@@ -1,0 +1,20 @@
+.git
+node_modules
+dist
+
+# Secrets — never enter the build context
+.env
+.env.*
+!.env.example
+
+# Editor / tooling scratch
+.vscode
+.idea
+.claude
+.superpowers
+.playwright-mcp
+
+# Not needed to build the app
+Modul-Catalogues
+docs
+*.md
