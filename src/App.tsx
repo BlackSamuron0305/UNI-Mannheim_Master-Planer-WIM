@@ -1,3 +1,5 @@
+import "@fontsource/source-serif-4/600.css";
+import "@fontsource/source-serif-4/700.css";
 import "./styles/global.css";
 import { useHashRoute } from "./lib/useHashRoute";
 import { PROGRAMS } from "./data/programs";
