@@ -29,6 +29,9 @@ describe("ModuleTable", () => {
     expect(onPlace).toHaveBeenLastCalledWith("CS 500", 1, expect.anything());
     fireEvent.change(screen.getByRole("combobox", { name: /CS 530/ }), { target: { value: "" } });
     expect(onPlace).toHaveBeenLastCalledWith("CS 530", null, undefined);
+    fireEvent.change(screen.getByRole("combobox", { name: /CS 530/ }), { target: { value: "0" } });
+    expect(onPlace).toHaveBeenLastCalledWith("CS 530", 0, undefined);
+    expect(screen.getAllByRole("option", { name: "No semester" })[0]).toHaveValue("0");
   });
 
   it("lists a module that counts for two groups once", () => {

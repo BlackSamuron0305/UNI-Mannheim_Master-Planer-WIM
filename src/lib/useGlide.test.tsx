@@ -35,6 +35,14 @@ describe("useGlide", () => {
     render(<List />);
     act(() => change("new", ["new", "a", "b"], { left: -300, top: 40, width: 100 } as DOMRect));
     expect(starts()).toEqual(["new: translate(-300px, 40px)", "a: translate(0px, -10px)", "b: translate(0px, -10px)"]);
+    expect(animate.mock.calls.map(([, { duration }]) => duration)).toEqual([400, 240, 240]);
+  });
+
+  it("leaves alone what stays in its place", () => {
+    reduce(false);
+    render(<List />);
+    act(() => change("c", ["a", "b", "c"], { left: 0, top: 90, width: 100 } as DOMRect));
+    expect(starts()).toEqual(["c: translate(0px, 70px)"]);
   });
 
   it("moves nothing for people who asked for less movement", () => {

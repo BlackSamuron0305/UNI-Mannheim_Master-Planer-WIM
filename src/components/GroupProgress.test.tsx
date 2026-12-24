@@ -14,6 +14,8 @@ describe("GroupProgress", () => {
     ["nothing to say while it is just not finished", { minEcts: 12 }, { A: 1 }, "Fundamentals6 / 12 ECTS"],
     ["done", { minEcts: 12 }, { A: 1, B: 1 }, "FundamentalsDone12 / 12 ECTS"],
     ["too many", { minCount: 1, maxCount: 1 }, { A: 1, B: 1 }, "FundamentalsToo many12 / 6 ECTS"],
+    ["nothing about a missing kind of module while ECTS are missing too",
+      { exactEcts: 12, tagRequirements: [{ tag: "team-project", minCount: 1 }] }, { A: 1 }, "Fundamentals6 / 12 ECTS"],
     ["enough ECTS, but a required kind of module is missing",
       { exactEcts: 12, tagRequirements: [{ tag: "team-project", minCount: 1 }] }, { A: 1, B: 1 },
       "FundamentalsStill missing: team project12 / 12 ECTS"],

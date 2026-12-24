@@ -46,8 +46,8 @@ describe("SemesterBoard", () => {
     expect(onSemesterCountChange).toHaveBeenCalledWith(1);
   });
 
-  it("has no way to remove a semester with modules in it, or the only one", () => {
-    show({ "CS 500": 2 });
+  it.each([["a semester with modules in it", { "CS 500": 2 }, 2], ["the only one", {}, 1]])("has no way to remove %s", (_, plan: Plan, count) => {
+    show(plan, count);
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
   });
 
