@@ -54,7 +54,7 @@ export const WIFO_MODULES: Module[] = [
   },
   {
     code: "CS 530", name: "Database Systems II", ects: 6,
-    examForm: "Schriftliche Prüfung (90 Minuten)", examType: "long",
+    examForm: "Written examination (90 minutes)", examType: "long",
     semester: "FSS", language: "EN", available: true,
     tags: ["fundamentals-cs"], sourceCatalog: "wifo",
   },
@@ -100,7 +100,7 @@ export const WIFO_MODULES: Module[] = [
   },
   {
     code: "CS 606", name: "Foundations of Artificial Intelligence: Search and Problem Solving", ects: 6,
-    examForm: "Schriftliche Prüfung (90 Minuten)", examType: "long",
+    examForm: "Written examination (90 minutes)", examType: "long",
     semester: "HWS", language: "DE/EN", available: true,
     tags: ["specialization", "cs-courses"], sourceCatalog: "wifo",
   },
@@ -146,7 +146,7 @@ export const WIFO_MODULES: Module[] = [
   // ---------------------------------------------------------------------
   {
     code: "IE 630", name: "Anfrageoptimierung / Query Optimization", ects: 6,
-    examForm: "Mündliche Prüfung (30 Minuten)", examType: "mid",
+    examForm: "Oral examination (30 minutes)", examType: "mid",
     semester: "FSS", language: "DE", available: true,
     tags: ["specialization", "ie-courses"], sourceCatalog: "wifo",
   },
@@ -353,7 +353,7 @@ export const WIFO_MODULES: Module[] = [
   },
   {
     code: "MAC 404", name: "Lineare Optimierung / Linear Optimization", ects: 8,
-    examForm: "Schriftliche Prüfung (90 Minuten); Vorleistung: Bearbeitung von Übungsblättern mit mind. 50% der Punkte",
+    examForm: "Written examination (90 minutes); required first: exercise sheets with at least 50% of the points",
     examType: "long", semester: "HWS", language: "DE/EN", available: true,
     tags: ["specialization", "further"], sourceCatalog: "wifo",
   },
@@ -370,7 +370,7 @@ export const WIFO_MODULES: Module[] = [
   },
   {
     code: "SQ 500", name: "Scientific Research", ects: 2,
-    examForm: "Eine digital unterstützte Hausarbeit (150 minutes)", examType: "long",
+    examForm: "Digitally supported written assignment (150 minutes)", examType: "long",
     semester: "BOTH", language: "EN", available: true,
     tags: ["projects-seminars", "scientific-research"], sourceCatalog: "wifo",
   },
@@ -500,6 +500,7 @@ export const WIFO_MODULES: Module[] = [
     code: "MA 650", name: "Master's Thesis", ects: 30,
     examForm: "Written thesis, 10-120 pages in length depending on the topic",
     examType: "no", semester: "BOTH", language: "DE/EN", available: true,
+    restriction: "Only after 60 ECTS",
     tags: ["thesis"], sourceCatalog: "wifo",
   },
 ];
