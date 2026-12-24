@@ -24,11 +24,13 @@ describe("evaluateGroup", () => {
     expect(result).toEqual({ selectedCount: 1, selectedEcts: 6, countedEcts: 6, missingTags: [], status: "satisfied" });
   });
 
-  it("flags over when maxEcts is exceeded", () => {
-    const group: Group = { id: "g", name: "G", pool: { codes: ["A", "B"] }, rule: { maxEcts: 6 } };
-    const plan: Plan = { A: 1, B: 1 };
-    const result = evaluateGroup(group, [mod("A", 6), mod("B", 6)], plan);
-    expect(result.status).toBe("over");
+  it.each([
+    ["maxEcts", { maxEcts: 12 }, ["satisfied", "satisfied", "over"]],
+    ["exactEcts", { exactEcts: 12 }, ["on-track", "satisfied", "over"]],
+  ] as const)("judges %s below, at and above the limit", (_, rule, expected) => {
+    const group: Group = { id: "g", name: "G", pool: { codes: ["A", "B", "C"] }, rule };
+    const plans: Plan[] = [{ A: 1 }, { A: 1, B: 1 }, { A: 1, B: 1, C: 1 }];
+    expect(plans.map((plan) => evaluateGroup(group, [mod("A", 6), mod("B", 6), mod("C", 6)], plan).status)).toEqual(expected);
   });
 
   it("supports choose-N-of-pool via exact minCount/maxCount", () => {
