@@ -38,9 +38,9 @@ describe("storage", () => {
     expect(loadPlan("wifo", 4).modules).toEqual({ "CS 500": 1 });
   });
 
-  it("falls back to the default semester count when the stored value is out of range", () => {
-    localStorage.setItem("planner:v3:wifo", JSON.stringify({ semesters: 99, modules: {} }));
-    expect(loadPlan("wifo", 4).semesters).toBe(4);
+  it.each([[0, 4], [1, 1], [12, 12], [13, 4]])("reads a stored count of %i semesters as %i", (stored, semesters) => {
+    localStorage.setItem("planner:v3:wifo", JSON.stringify({ semesters: stored, modules: {} }));
+    expect(loadPlan("wifo", 4).semesters).toBe(semesters);
   });
 
   it("returns an empty plan when the stored value is not an object", () => {
