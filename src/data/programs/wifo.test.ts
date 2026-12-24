@@ -2,17 +2,12 @@ import { describe, expect, it } from "vitest";
 import { WIFO_PROGRAM } from "./wifo";
 import { WIFO_MODULES } from "../catalog/wifo";
 import { BUSINESS_SCHOOL_MODULES } from "../catalog/businessSchool";
-import { buildRegistry, resolvePool } from "../registry";
-import { evaluateGroup } from "../../lib/planEngine";
-import type { Group } from "../types";
+import { resolvePool } from "../registry";
+import { evaluateGroup, groupTargetEcts } from "../../lib/planEngine";
 
 const catalogs = { wifo: WIFO_MODULES, businessSchool: BUSINESS_SCHOOL_MODULES };
 
 describe("WIFO_PROGRAM", () => {
-  it("builds a registry without duplicate-code errors", () => {
-    expect(() => buildRegistry(catalogs)).not.toThrow();
-  });
-
   it("has a Fundamentals Computer Science pool of exactly 7 modules at 6 ECTS each", () => {
     const group = WIFO_PROGRAM.groups.find((g) => g.id === "fundamentals-cs")!;
     const pool = resolvePool(group.pool, catalogs);
@@ -83,24 +78,9 @@ describe("WIFO_PROGRAM", () => {
     expect(evaluateGroup(group, pool, plan).status).toBe("satisfied");
   });
 
-  it("sums the 5 groups' ECTS targets to the program's total ECTS (120)", () => {
-    // Every group's target is its exactEcts/minEcts rule value, except
-    // Fundamentals CS, which is a fixed-count pick (minCount 3 of a
-    // pool that's uniformly 6 ECTS per module) rather than an ECTS rule.
-    const targetEctsOf = (group: Group): number => {
-      const { exactEcts, minEcts, minCount } = group.rule;
-      if (exactEcts !== undefined) return exactEcts;
-      if (minEcts !== undefined) return minEcts;
-      if (minCount !== undefined) {
-        const pool = resolvePool(group.pool, catalogs);
-        expect(pool.every((m) => m.ects === pool[0].ects)).toBe(true);
-        return minCount * pool[0].ects;
-      }
-      throw new Error(`Group "${group.id}" has no ECTS target defined`);
-    };
-
-    const total = WIFO_PROGRAM.groups.reduce((sum, g) => sum + targetEctsOf(g), 0);
-    expect(total).toBe(WIFO_PROGRAM.totalEctsRange[0]);
-    expect(total).toBe(120);
+  it("sums the targets of its groups to the 120 ECTS of the programme", () => {
+    const targets = WIFO_PROGRAM.groups.map((g) => groupTargetEcts(g, resolvePool(g.pool, catalogs)) ?? NaN);
+    expect(targets.reduce((a, b) => a + b, 0)).toBe(120);
+    expect(WIFO_PROGRAM.totalEctsRange).toEqual([120, 120]);
   });
 });

@@ -1,5 +1,4 @@
 import "@fontsource/source-serif-4/600.css";
-import "@fontsource/source-serif-4/700.css";
 import "./styles/global.css";
 import { useHashRoute } from "./lib/useHashRoute";
 import { PROGRAMS } from "./data/programs";
@@ -8,11 +7,8 @@ import { ProgramPlanner } from "./components/ProgramPlanner";
 
 export default function App() {
   const routeId = useHashRoute();
-  const program = PROGRAMS.find((p) => p.id === routeId);
+  // With a single program there is nothing to pick.
+  const program = PROGRAMS.length === 1 ? PROGRAMS[0] : PROGRAMS.find((p) => p.id === routeId);
 
-  return (
-    <div className="app-shell">
-      {program ? <ProgramPlanner key={program.id} program={program} /> : <ProgramPicker programs={PROGRAMS} />}
-    </div>
-  );
+  return program ? <ProgramPlanner key={program.id} program={program} /> : <ProgramPicker programs={PROGRAMS} />;
 }

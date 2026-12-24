@@ -1,18 +1,14 @@
-import { navigateTo } from "../lib/useHashRoute";
 import type { Program } from "../data/types";
 
 export function ProgramPicker({ programs }: { programs: Program[] }) {
   return (
-    <div className="program-picker">
-      <h1>WIM Master Planner</h1>
-      <div className="program-grid">
+    <main className="program-picker">
+      <h1>Which programme do you study?</h1>
+      <ul>
         {programs.map((p) => (
-          <button key={p.id} className="program-card" onClick={() => navigateTo(p.id)}>
-            <h2>{p.name}</h2>
-            <p>{p.totalEctsRange[0]}–{p.totalEctsRange[1]} ECTS · {p.semesters} semesters</p>
-          </button>
+          <li key={p.id}><a href={`#/${p.id}`}>{p.name}</a></li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </main>
   );
 }

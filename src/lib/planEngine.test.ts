@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { evaluateGroup, groupTargetEcts } from "./planEngine";
+import { evaluateGroup, groupTargetEcts, thesisWarning } from "./planEngine";
+import { WIFO_PROGRAM } from "../data/programs/wifo";
 import type { Group, Module, Plan } from "../data/types";
 
 function mod(code: string, ects: number, tags: string[] = []): Module {
@@ -13,14 +14,14 @@ describe("evaluateGroup", () => {
   it("is incomplete with nothing selected", () => {
     const group: Group = { id: "g", name: "G", pool: { codes: ["A"] }, rule: { minEcts: 6 } };
     const result = evaluateGroup(group, [mod("A", 6)], {});
-    expect(result).toEqual({ selectedCount: 0, selectedEcts: 0, countedEcts: 0, status: "incomplete" });
+    expect(result).toEqual({ selectedCount: 0, selectedEcts: 0, countedEcts: 0, missingTags: [], status: "incomplete" });
   });
 
   it("satisfies a minEcts rule once the threshold is reached", () => {
     const group: Group = { id: "g", name: "G", pool: { codes: ["A", "B"] }, rule: { minEcts: 6 } };
     const plan: Plan = { A: 1 };
     const result = evaluateGroup(group, [mod("A", 6), mod("B", 6)], plan);
-    expect(result).toEqual({ selectedCount: 1, selectedEcts: 6, countedEcts: 6, status: "satisfied" });
+    expect(result).toEqual({ selectedCount: 1, selectedEcts: 6, countedEcts: 6, missingTags: [], status: "satisfied" });
   });
 
   it("flags over when maxEcts is exceeded", () => {
@@ -50,6 +51,7 @@ describe("evaluateGroup", () => {
     const plan: Plan = { A: 1 }; // A has no social-science tag
     const result = evaluateGroup(group, [mod("A", 6), mod("B", 6, ["social-science"])], plan);
     expect(result.status).toBe("on-track");
+    expect(result.missingTags).toEqual(["social-science"]);
   });
 
   it("is on-track between minEcts and maxEcts with a partial selection", () => {
@@ -124,5 +126,25 @@ describe("groupTargetEcts", () => {
 
   it("has no target when the rule has no ECTS or count constraint", () => {
     expect(groupTargetEcts(withRule({}), pool)).toBeUndefined();
+  });
+});
+
+describe("thesisWarning", () => {
+  const pool = [mod("A", 30), mod("B", 30), mod("T", 30, ["thesis"])]; // Wifo: 60 ECTS before the thesis
+  const warn = (plan: Plan) => Object.keys(thesisWarning(WIFO_PROGRAM, pool, plan));
+
+  it("warns when the semesters before the thesis have too few ECTS", () => {
+    expect(warn({ A: 1, T: 3 })).toEqual(["3"]);
+  });
+
+  it("does not count the semester of the thesis itself or modules without a semester", () => {
+    expect(warn({ A: 1, B: 3, T: 3 })).toEqual(["3"]);
+    expect(warn({ A: 1, B: 0, T: 3 })).toEqual(["3"]);
+  });
+
+  it("is quiet from exactly 60 ECTS on, and while the thesis has no semester", () => {
+    expect(warn({ A: 1, B: 2, T: 3 })).toEqual([]);
+    expect(warn({ T: 0 })).toEqual([]);
+    expect(warn({ A: 1 })).toEqual([]);
   });
 });

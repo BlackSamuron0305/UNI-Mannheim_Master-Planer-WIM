@@ -1,4 +1,4 @@
-import type { EctsCap, Group, Module, Plan } from "../data/types";
+import type { EctsCap, Group, Module, Plan, Program } from "../data/types";
 
 export type GroupStatus = "incomplete" | "on-track" | "satisfied" | "over";
 
@@ -8,6 +8,8 @@ export interface GroupEvaluation {
   selectedEcts: number;
   /** ECTS that count toward the group's rules once `caps` are applied. */
   countedEcts: number;
+  /** Tags the rule asks for that the selection does not cover yet. */
+  missingTags: string[];
   status: GroupStatus;
 }
 
@@ -32,7 +34,13 @@ export function evaluateGroup(group: Group, poolModules: Module[], plan: Plan): 
   const selectedEcts = sumEcts(selected);
   const { minEcts, maxEcts, exactEcts, minCount, maxCount, tagRequirements = [], caps = [] } = group.rule;
   const countedEcts = applyCaps(selected, caps);
-  const base = { selectedCount, selectedEcts, countedEcts };
+  const missingTags = tagRequirements
+    .filter(({ tag, minCount = 0, minEcts: minTagEcts = 0 }) => {
+      const tagged = selected.filter((m) => m.tags?.includes(tag));
+      return tagged.length < minCount || sumEcts(tagged) < minTagEcts;
+    })
+    .map(({ tag }) => tag);
+  const base = { selectedCount, selectedEcts, countedEcts, missingTags };
 
   const overEcts =
     (maxEcts !== undefined && countedEcts > maxEcts) ||
@@ -49,19 +57,20 @@ export function evaluateGroup(group: Group, poolModules: Module[], plan: Plan): 
 
   const meetsEcts =
     (exactEcts === undefined || countedEcts === exactEcts) &&
-    (minEcts === undefined || countedEcts >= minEcts) &&
-    (maxEcts === undefined || countedEcts <= maxEcts);
-  const meetsCount =
-    (minCount === undefined || selectedCount >= minCount) &&
-    (maxCount === undefined || selectedCount <= maxCount);
-  const meetsTags = tagRequirements.every((req) => {
-    const tagged = selected.filter((m) => m.tags?.includes(req.tag));
-    const countOk = req.minCount === undefined || tagged.length >= req.minCount;
-    const ectsOk = req.minEcts === undefined || sumEcts(tagged) >= req.minEcts;
-    return countOk && ectsOk;
-  });
+    (minEcts === undefined || countedEcts >= minEcts);
+  const meetsCount = minCount === undefined || selectedCount >= minCount;
 
-  return { ...base, status: meetsEcts && meetsCount && meetsTags ? "satisfied" : "on-track" };
+  return { ...base, status: meetsEcts && meetsCount && missingTags.length === 0 ? "satisfied" : "on-track" };
+}
+
+/** A warning for the semester of the thesis if the semesters before it do not bring enough ECTS, keyed by semester. */
+export function thesisWarning(program: Program, modules: Module[], plan: Plan): Record<number, string> {
+  const thesis = modules.find((m) => m.tags?.includes("thesis") && plan[m.code] > 0);
+  if (!thesis) return {};
+  const semester = plan[thesis.code];
+  const before = sumEcts(modules.filter((m) => plan[m.code] > 0 && plan[m.code] < semester));
+  if (before >= program.thesisGateEcts) return {};
+  return { [semester]: `The thesis needs ${program.thesisGateEcts} ECTS first. The semesters before it have ${before}.` };
 }
 
 /**

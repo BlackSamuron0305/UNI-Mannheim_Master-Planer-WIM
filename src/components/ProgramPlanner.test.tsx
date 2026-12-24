@@ -1,56 +1,85 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProgramPlanner } from "./ProgramPlanner";
 import { WIFO_PROGRAM } from "../data/programs/wifo";
 import type { Program } from "../data/types";
 
+const catalogue = () => within(screen.getByRole("region", { name: "Modules" }));
+const semester = (n: number) => within(screen.getByRole("region", { name: `Semester ${n}` }));
+const place = (code: string, value: string) =>
+  fireEvent.change(catalogue().getByRole("combobox", { name: new RegExp(code) }), { target: { value } });
+const total = () => screen.getByText(/ECTS planned/);
+
 describe("ProgramPlanner", () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
 
-  it("selecting a module updates the stats bar and persists across remount", () => {
+  it("puts a module into a semester, counts it and still has it after a reload", () => {
     const { unmount } = render(<ProgramPlanner program={WIFO_PROGRAM} />);
-    const checkbox = screen.getAllByRole("checkbox")[0];
-    fireEvent.click(checkbox);
+    place("CS 500", "2");
+    expect(semester(2).getByText("CS 500")).toBeInTheDocument();
+    expect(total()).toHaveTextContent("6 of 120 ECTS planned");
     unmount();
 
     render(<ProgramPlanner program={WIFO_PROGRAM} />);
-    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+    expect(semester(2).getByText("CS 500")).toBeInTheDocument();
+    expect(total()).toHaveTextContent("6 of 120 ECTS planned");
   });
 
-  it("does not render a Business School module excluded from Wifo's Fundamentals BA group (MAN 605)", () => {
-    // MAN 605 exists in BUSINESS_SCHOOL_MODULES but is in WIFO_PROGRAM's
-    // fundamentals-ba `excludeCodes` list, so it must not be selectable.
+  it("takes a module out again", () => {
+    localStorage.setItem("planner:v3:wifo", JSON.stringify({ semesters: 4, modules: { "CS 500": 1, "CS 530": 1 } }));
+    render(<ProgramPlanner program={WIFO_PROGRAM} />);
+    fireEvent.change(semester(1).getByRole("combobox", { name: /CS 500/ }), { target: { value: "" } });
+    expect(semester(1).queryByText("CS 500")).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem("planner:v3:wifo")!).modules).toEqual({ "CS 530": 1 });
+  });
+
+  it("does not offer a Business School module that does not count for Wifo (MAN 605)", () => {
     render(<ProgramPlanner program={WIFO_PROGRAM} />);
     expect(screen.queryByText("MAN 605")).not.toBeInTheDocument();
   });
 
-  it("renders any program definition, not only ones with a hardcoded catalog set", () => {
+  it("renders any programme, not only the one it was built for", () => {
     const program: Program = {
-      id: "custom", name: "Custom Program", shortName: "C",
-      totalEctsRange: [120, 120], semesters: 2, thesisEcts: 30, thesisGateEcts: 60,
+      id: "custom", name: "Custom", catalogEdition: "test catalogue",
+      totalEctsRange: [90, 120], semesters: 2, thesisGateEcts: 60,
       groups: [{ id: "g", name: "Pick one", pool: { codes: ["CS 500"] }, rule: { minCount: 1 } }],
     };
     render(<ProgramPlanner program={program} />);
-    expect(screen.getByText("CS 500")).toBeInTheDocument();
+    expect(total()).toHaveTextContent("0 of 90–120 ECTS planned");
+    expect(screen.getAllByRole("region", { name: /^Semester/ })).toHaveLength(2);
   });
 
-  it("persists the semester count across remount", () => {
+  it("keeps an added semester after a reload", () => {
     const { unmount } = render(<ProgramPlanner program={WIFO_PROGRAM} />);
-    fireEvent.change(screen.getByLabelText(/semesters/i), { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add semester 5" }));
     unmount();
-
     render(<ProgramPlanner program={WIFO_PROGRAM} />);
-    expect(screen.getByLabelText(/semesters/i)).toHaveValue(6);
+    expect(screen.getByRole("region", { name: "Semester 5" })).toBeInTheDocument();
   });
 
-  it("moves modules out of semesters that no longer exist when the count shrinks", () => {
-    localStorage.setItem("planner:v3:wifo", JSON.stringify({ semesters: 4, modules: { "CS 500": 4 } }));
+  it("warns when the thesis comes before 60 ECTS, in the semester of the thesis", () => {
     render(<ProgramPlanner program={WIFO_PROGRAM} />);
-    fireEvent.change(screen.getByLabelText(/semesters/i), { target: { value: "3" } });
+    place("CS 500", "1");
+    place("MA 650", "2");
+    expect(semester(2).getByRole("status")).toHaveTextContent("The thesis needs 60 ECTS first. The semesters before it have 6.");
+  });
 
-    const unassigned = screen.getByText("Unassigned").parentElement!;
-    expect(within(unassigned).getByText(/CS 500/)).toBeInTheDocument();
-    const stored = JSON.parse(localStorage.getItem("planner:v3:wifo")!);
-    expect(stored.modules["CS 500"]).toBe(0);
+  it("takes over what another tab stored instead of overwriting it", () => {
+    render(<ProgramPlanner program={WIFO_PROGRAM} />);
+    localStorage.setItem("planner:v3:wifo", JSON.stringify({ semesters: 4, modules: { "CS 530": 3 } }));
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "planner:v3:wifo" })));
+    place("CS 500", "1");
+    expect(JSON.parse(localStorage.getItem("planner:v3:wifo")!).modules).toEqual({ "CS 530": 3, "CS 500": 1 });
+  });
+
+  it("works and says so when the browser does not let it store anything", () => {
+    const refuse = () => { throw new DOMException("denied", "SecurityError"); };
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(refuse);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(refuse);
+    render(<ProgramPlanner program={WIFO_PROGRAM} />);
+    place("CS 500", "1");
+    expect(semester(1).getByText("CS 500")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Your plan is gone when you close it");
   });
 });

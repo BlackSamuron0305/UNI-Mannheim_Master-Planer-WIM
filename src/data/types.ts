@@ -60,10 +60,11 @@ export interface Group {
 export interface Program {
   id: string;
   name: string;
-  shortName: string;
+  /** Which edition of the official catalogue the modules come from, as in "Modules from the …". */
+  catalogEdition: string;
   totalEctsRange: [number, number];
   semesters: number;
-  thesisEcts: number;
+  /** ECTS that have to be earned before the thesis (the module with the tag "thesis"). */
   thesisGateEcts: number;
   groups: Group[];
 }

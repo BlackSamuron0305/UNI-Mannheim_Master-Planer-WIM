@@ -17,10 +17,9 @@ const isSemesterIndex = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 function readJson(key: string): unknown {
-  const raw = localStorage.getItem(key);
-  if (raw === null) return undefined;
   try {
-    return JSON.parse(raw) as unknown;
+    const raw = localStorage.getItem(key);
+    return raw === null ? undefined : (JSON.parse(raw) as unknown);
   } catch {
     return undefined;
   }
@@ -50,6 +49,21 @@ export function loadPlan(programId: string, defaultSemesters: number): StoredPla
   return { semesters: defaultSemesters, modules: parseModules(readJson(keyV2(programId))) };
 }
 
-export function savePlan(programId: string, plan: StoredPlan): void {
-  localStorage.setItem(keyV3(programId), JSON.stringify(plan));
+/** False if the browser refuses, for example with cookies blocked or in some private windows. */
+export function savePlan(programId: string, plan: StoredPlan): boolean {
+  try {
+    localStorage.setItem(keyV3(programId), JSON.stringify(plan));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Calls back when another tab stored this plan, so that two open tabs do not overwrite each other. */
+export function onPlanChangedElsewhere(programId: string, callback: () => void): () => void {
+  const listen = (e: StorageEvent) => {
+    if (e.key === keyV3(programId)) callback();
+  };
+  window.addEventListener("storage", listen);
+  return () => window.removeEventListener("storage", listen);
 }

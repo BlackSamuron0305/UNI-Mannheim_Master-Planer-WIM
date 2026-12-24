@@ -28,10 +28,9 @@ const codesByTag = (tag: string) => WIFO_MODULES.filter((m) => m.tags?.includes(
 export const WIFO_PROGRAM: Program = {
   id: "wifo",
   name: "M.Sc. Business Informatics",
-  shortName: "Wifo",
+  catalogEdition: "module catalogue for autumn 2026 and spring 2027",
   totalEctsRange: [120, 120],
   semesters: 4,
-  thesisEcts: 30,
   thesisGateEcts: 60,
   groups: [
     {

@@ -1,19 +1,11 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-function parseHash(): string {
-  return window.location.hash.replace(/^#\/?/, "");
+const readHash = () => window.location.hash.replace(/^#\/?/, "");
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
 }
 
-export function useHashRoute(): string {
-  const [route, setRoute] = useState(parseHash());
-  useEffect(() => {
-    const onChange = () => setRoute(parseHash());
-    window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
-  return route;
-}
-
-export function navigateTo(routeId: string): void {
-  window.location.hash = routeId ? `/${routeId}` : "";
-}
+/** The program id in the address: `#/wifo` gives `wifo`. */
+export const useHashRoute = () => useSyncExternalStore(subscribe, readHash);
