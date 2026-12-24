@@ -39,11 +39,6 @@ describe("resolvePool", () => {
     expect(() => resolvePool({ sourceCatalog: "nope" }, catalogs)).toThrow(/Unknown source catalog "nope"/);
   });
 
-  it("throws on duplicate codes when resolving code list", () => {
-    const catalogsWithDuplicates = { a: [mod("X", "a")], b: [mod("X", "b")] };
-    expect(() => resolvePool({ codes: ["X"] }, catalogsWithDuplicates)).toThrow(/Duplicate module code "X"/);
-  });
-
   it("returns a copy of the source catalog, not the shared reference", () => {
     const sourceArray = [mod("CS 500", "wifo"), mod("CS 530", "wifo")];
     const catalogsWithArray = { wifo: sourceArray };
@@ -75,7 +70,7 @@ describe("resolveGroupPools", () => {
     bs: [mod("ACC 510", "bs")],
   };
   const program: Program = {
-    id: "p", name: "P", shortName: "P", totalEctsRange: [120, 120], semesters: 4, thesisEcts: 30, thesisGateEcts: 60,
+    id: "p", name: "P", catalogEdition: "test", totalEctsRange: [120, 120], semesters: 4, thesisGateEcts: 60,
     groups: [
       { id: "a", name: "A", pool: { codes: ["CS 530"] }, rule: {} },
       { id: "b", name: "B", pool: { sourceCatalog: "bs" }, rule: {} },

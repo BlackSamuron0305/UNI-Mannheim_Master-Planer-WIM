@@ -1,23 +1,11 @@
-import { MAX_SEMESTERS, type Program } from "../data/types";
+import { Bar } from "./Bar";
+import { Num } from "./Num";
 
-export function StatsBar({
-  program, plannedEcts, semesterCount, onSemesterCountChange,
-}: {
-  program: Program; plannedEcts: number; semesterCount: number; onSemesterCountChange: (n: number) => void;
-}) {
+export function StatsBar({ plannedEcts, range: [min, max] }: { plannedEcts: number; range: [number, number] }) {
   return (
     <div className="stats-bar">
-      <div>Planned: {plannedEcts} / {program.totalEctsRange[0]}–{program.totalEctsRange[1]} ECTS</div>
-      <label>
-        Semesters:
-        <input
-          type="number" min={1} max={MAX_SEMESTERS} value={semesterCount}
-          onChange={(e) => onSemesterCountChange(Math.max(1, Math.min(MAX_SEMESTERS, Number(e.target.value) || 1)))}
-        />
-      </label>
-      <div className="thesis-note">
-        Thesis ({program.thesisEcts} ECTS) can only be registered once {program.thesisGateEcts} ECTS have been earned.
-      </div>
+      <p><strong><Num value={plannedEcts} /></strong> of {min === max ? min : `${min}–${max}`} ECTS planned</p>
+      <Bar value={plannedEcts} target={min} />
     </div>
   );
 }

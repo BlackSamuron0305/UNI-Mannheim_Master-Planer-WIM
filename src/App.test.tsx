@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import App from "./App";
 
 describe("App", () => {
-  it("renders the program picker at the root route", () => {
+  it("opens the planner directly while there is only one programme", () => {
     window.location.hash = "";
     render(<App />);
-    expect(screen.getByText("WIM Master Planner")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "M.Sc. Business Informatics" })).toBeInTheDocument();
   });
 });
