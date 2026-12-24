@@ -17,7 +17,7 @@ const drop = (zone: string, text: string) =>
   fireEvent.drop(screen.getByRole("region", { name: zone }), { dataTransfer: { getData: () => text } });
 
 describe("SemesterBoard", () => {
-  beforeAll(() => vi.stubGlobal("DOMRect", class { constructor(public x = 0, public y = 0) {} })); // not in jsdom
+  beforeAll(() => vi.stubGlobal("DOMRect", Object)); // not in jsdom, and only passed on here
 
   it("shows each module in its semester, with the sum", () => {
     show({ "CS 500": 1 });
